@@ -73,6 +73,19 @@ Migrations are numbered sequentially and should be run in order:
     - Template use count tracking
     - Automatic consent change logging
 
+### Test Data (Optional)
+
+12. **`20260114000012_seed_test_data.sql`** *(Optional)*
+    - Comprehensive test/seed data for development
+    - 2 test organizations, 4 users, 5 patients
+    - Sample encounters, wounds, photos, follow-ups
+    - All data clearly marked with TEST identifiers
+
+13. **`20260114000013_cleanup_test_data.sql`** *(Cleanup)*
+    - Removes all test data safely
+    - Targets only data with test patterns
+    - Safe to run multiple times
+
 ## Key Entities
 
 ### Core Entities
@@ -157,6 +170,101 @@ supabase db push --file supabase/migrations/20260114000001_create_custom_types.s
 2. Navigate to SQL Editor
 3. Copy and paste each migration file in order
 4. Execute each migration
+
+## Test Data
+
+### Loading Test Data
+
+The repository includes comprehensive test/seed data for development and testing.
+
+**Migration 12**: `20260114000012_seed_test_data.sql`
+
+This creates realistic test data including:
+- 2 test organizations (Whatcom and Seattle Street Medicine)
+- 4 test users (providers, social worker, admin)
+- 5 test patients (various scenarios: known, anonymous, pseudonymous)
+- 4 test encounters with clinical data
+- Wounds, vital signs, and social assessments
+- Photos with consent tracking
+- Follow-up tasks, referrals, and chart advisories
+- Aftercare templates and instructions
+- Incoming leads from external sources
+- Audit log entries
+
+### Test Data Identifiers
+
+All test data is clearly marked for easy identification:
+
+| Pattern | Description | Example |
+|---------|-------------|---------|
+| **Organization slugs** | Prefixed with `test-` | `test-whatcom-street-med` |
+| **User emails** | Domain `@test.oenene.app` | `test.provider1@test.oenene.app` |
+| **UUIDs** | Start with zeros by segment | `00000000-...`, `10000000-...`, etc. |
+| **Names** | Prefixed with `TEST-` | `TEST-Doe`, `TEST-RedBeanie` |
+| **Content** | Contains "TEST DATA" notes | Various fields marked |
+
+### Loading Test Data
+
+```bash
+# Using Supabase CLI
+supabase db push --file supabase/migrations/20260114000012_seed_test_data.sql
+
+# Or via Dashboard SQL Editor
+# Copy and paste the contents of 20260114000012_seed_test_data.sql
+```
+
+**Note**: You'll need to create corresponding Supabase Auth users for the test user accounts. The migration creates user records that reference hypothetical auth IDs. In a real testing environment, create these via:
+
+```javascript
+// Example: Create test auth user
+const { data, error } = await supabase.auth.signUp({
+  email: 'test.provider1@test.oenene.app',
+  password: 'test-password-123',
+  options: {
+    data: {
+      full_name: 'TEST - Dr. Sarah Johnson',
+      organization_id: '00000000-0000-0000-0000-000000000001'
+    }
+  }
+})
+```
+
+### Removing Test Data
+
+**Migration 13**: `20260114000013_cleanup_test_data.sql`
+
+This cleanup script safely removes ALL test data by targeting:
+- Organizations with `test-` prefix
+- Users with `@test.oenene.app` emails
+- All UUIDs starting with zeros
+- All names with `TEST-` prefix
+
+```bash
+# WARNING: This permanently deletes all test data!
+
+# Using Supabase CLI
+supabase db push --file supabase/migrations/20260114000013_cleanup_test_data.sql
+
+# Or via Dashboard SQL Editor
+# Copy and paste the contents of 20260114000013_cleanup_test_data.sql
+```
+
+The cleanup script is:
+- ✅ **Safe**: Only targets data matching specific test patterns
+- ✅ **Idempotent**: Can be run multiple times safely
+- ✅ **Comprehensive**: Removes all test data in correct dependency order
+- ✅ **Non-destructive**: Won't affect production data
+
+### Verification After Cleanup
+
+Run these queries to verify test data removal:
+
+```sql
+-- Should return 0
+SELECT COUNT(*) FROM organizations WHERE slug LIKE 'test-%';
+SELECT COUNT(*) FROM users WHERE email LIKE '%@test.oenene.app';
+SELECT COUNT(*) FROM persons WHERE given_name LIKE 'TEST-%';
+```
 
 ## Data Model Diagram
 
